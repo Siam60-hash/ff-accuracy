@@ -1,0 +1,368 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, field, maxLen) {
+      return data[field] is list &&
+             data[field].size() <= maxLen &&
+             (data[field].size() == 0 || data[field][0] is string);
+    }
+
+    function isValidRole(role) {
+      return role in ['RUSHER', 'SNIPER', 'IGL', 'SUPPORT', 'FLANKER'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPlayerProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.ign is string && data.ign.size() >= 1 && data.ign.size() <= 30 &&
+             data.rankTier in ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'HEROIC', 'MASTER', 'GRANDMASTER'] &&
+             isValidRole(data.role) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 10 && data.dailyGoalMinutes <= 360 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 500 &&
+             isOptionalString(data, 'deviceName', 60) &&
+             (!('deviceRamGb' in data) || (data.deviceRamGb is int && data.deviceRamGb >= 1 && data.deviceRamGb <= 32)) &&
+             (!('deviceRefreshHz' in data) || (data.deviceRefreshHz is int && data.deviceRefreshHz >= 30 && data.deviceRefreshHz <= 240)) &&
+             (!('deviceGraphics' in data) || data.deviceGraphics in ['SMOOTH', 'STANDARD', 'ULTRA', 'MAX']) &&
+             (!('deviceFpsTarget' in data) || data.deviceFpsTarget in ['NORMAL', 'HIGH_FPS']) &&
+             (!('deviceCheckState' in data) || isBoundedStringList(data, 'deviceCheckState', 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrainingSession(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.mode in ['FLICK', 'MOVING', 'REACTION', 'PRECISION', 'ACADEMY_DRILL'] &&
+             data.drillName is string && data.drillName.size() >= 1 && data.drillName.size() <= 60 &&
+             data.difficulty in ['ROOKIE', 'PRO', 'ESPORTS'] &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.accuracyPct is int && data.accuracyPct >= 0 && data.accuracyPct <= 100 &&
+             data.avgReactionMs is int && data.avgReactionMs >= 0 && data.avgReactionMs <= 10000 &&
+             data.hits is int && data.hits >= 0 && data.hits <= 5000 &&
+             data.misses is int && data.misses >= 0 && data.misses <= 5000 &&
+             data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 14400 &&
+             isOptionalString(data, 'notes', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSensitivityProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             isOptionalString(data, 'weaponFocus', 40) &&
+             data.general is int && data.general >= 0 && data.general <= 200 &&
+             data.redDot is int && data.redDot >= 0 && data.redDot <= 200 &&
+             data.scope2x is int && data.scope2x >= 0 && data.scope2x <= 200 &&
+             data.scope4x is int && data.scope4x >= 0 && data.scope4x <= 200 &&
+             data.sniper is int && data.sniper >= 0 && data.sniper <= 200 &&
+             data.freeLook is int && data.freeLook >= 0 && data.freeLook <= 200 &&
+             isOptionalString(data, 'notes', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHudLayout(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.fingerMode in ['TWO_FINGER', 'THREE_FINGER', 'FOUR_FINGER'] &&
+             isOptionalString(data, 'notes', 400) &&
+             data.controls is list && data.controls.size() <= 16 &&
+             (data.controls.size() == 0 || data.controls[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDeviceLog(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.sessionNote is string && data.sessionNote.size() >= 1 && data.sessionNote.size() <= 200 &&
+             data.tempCelsius is int && data.tempCelsius >= 15 && data.tempCelsius <= 80 &&
+             data.fpsStability in ['LOCKED', 'MINOR_DROPS', 'SEVERE_DROPS', 'FREEZING'] &&
+             data.touchLag is bool &&
+             data.batteryDropPct is int && data.batteryDropPct >= 0 && data.batteryDropPct <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEsportsRecord(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.recordType in ['SCRIM', 'TOURNAMENT'] &&
+             data.eventName is string && data.eventName.size() >= 1 && data.eventName.size() <= 60 &&
+             data.mapName is string && data.mapName.size() >= 1 && data.mapName.size() <= 30 &&
+             data.placement is int && data.placement >= 1 && data.placement <= 25 &&
+             data.kills is int && data.kills >= 0 && data.kills <= 60 &&
+             data.damage is int && data.damage >= 0 && data.damage <= 20000 &&
+             isOptionalString(data, 'matchNotes', 500) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeamMember(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.ign is string && data.ign.size() >= 1 && data.ign.size() <= 30 &&
+             isValidRole(data.role) &&
+             isOptionalString(data, 'device', 50) &&
+             isOptionalString(data, 'notes', 200) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompetitiveGoal(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category in ['AIM', 'MOVEMENT', 'SCRIMS', 'RANK', 'CONSISTENCY'] &&
+             data.targetValue is int && data.targetValue >= 1 && data.targetValue <= 100000 &&
+             data.currentValue is int && data.currentValue >= 0 && data.currentValue <= 100000 &&
+             isOptionalString(data, 'unit', 20) &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiCoachReport(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200 &&
+             data.focusArea is string && data.focusArea.size() >= 1 && data.focusArea.size() <= 80 &&
+             isBoundedStringList(data, 'weaknesses', 10) &&
+             isBoundedStringList(data, 'trainingPlan', 12) &&
+             isBoundedStringList(data, 'actionableTips', 12) &&
+             isOptionalString(data, 'inputSnapshot', 1000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules (Strict per-user isolation under /users/{userId}) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'ign', 'rankTier', 'role', 'dailyGoalMinutes', 'streakDays', 'xp', 'level', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'ign', 'rankTier', 'role', 'dailyGoalMinutes', 'streakDays', 'xp', 'level', 'deviceName', 'deviceRamGb', 'deviceRefreshHz', 'deviceGraphics', 'deviceFpsTarget', 'deviceCheckState', 'createdAt', 'updatedAt']) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['ign', 'rankTier', 'role', 'dailyGoalMinutes', 'streakDays', 'xp', 'level', 'deviceName', 'deviceRamGb', 'deviceRefreshHz', 'deviceGraphics', 'deviceFpsTarget', 'deviceCheckState', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Training Sessions
+      match /training_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'mode', 'drillName', 'difficulty', 'score', 'accuracyPct', 'avgReactionMs', 'hits', 'misses', 'durationSec', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'mode', 'drillName', 'difficulty', 'score', 'accuracyPct', 'avgReactionMs', 'hits', 'misses', 'durationSec', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTrainingSession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidTrainingSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['drillName', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // 2. Sensitivity Profiles
+      match /sensitivity_profiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'general', 'redDot', 'scope2x', 'scope4x', 'sniper', 'freeLook', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'weaponFocus', 'general', 'redDot', 'scope2x', 'scope4x', 'sniper', 'freeLook', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSensitivityProfile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidSensitivityProfile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'weaponFocus', 'general', 'redDot', 'scope2x', 'scope4x', 'sniper', 'freeLook', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      // 3. HUD Layouts
+      match /hud_layouts/{layoutId} {
+        allow get: if isOwner(userId) && isValidId(layoutId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(layoutId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'fingerMode', 'controls', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'fingerMode', 'notes', 'controls', 'createdAt', 'updatedAt']) &&
+                         isValidHudLayout(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(layoutId) &&
+                         isValidHudLayout(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'fingerMode', 'notes', 'controls', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(layoutId);
+      }
+
+      // 4. Device Logs
+      match /device_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'sessionNote', 'tempCelsius', 'fpsStability', 'touchLag', 'batteryDropPct', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sessionNote', 'tempCelsius', 'fpsStability', 'touchLag', 'batteryDropPct', 'createdAt', 'updatedAt']) &&
+                         isValidDeviceLog(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidDeviceLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['sessionNote', 'tempCelsius', 'fpsStability', 'touchLag', 'batteryDropPct', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // 5. Esports Records (Scrims & Tournaments)
+      match /esports_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'recordType', 'eventName', 'mapName', 'placement', 'kills', 'damage', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'recordType', 'eventName', 'mapName', 'placement', 'kills', 'damage', 'matchNotes', 'createdAt', 'updatedAt']) &&
+                         isValidEsportsRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         isValidEsportsRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['recordType', 'eventName', 'mapName', 'placement', 'kills', 'damage', 'matchNotes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      // 6. Team Members
+      match /team_members/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'ign', 'role', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ign', 'role', 'device', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTeamMember(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ign', 'role', 'device', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      // 7. Competitive Goals
+      match /competitive_goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'targetValue', 'currentValue', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'targetValue', 'currentValue', 'unit', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidCompetitiveGoal(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         isValidCompetitiveGoal(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'targetValue', 'currentValue', 'unit', 'completed', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // 8. AI Coach Reports
+      match /ai_coach_reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'summary', 'focusArea', 'weaknesses', 'trainingPlan', 'actionableTips', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'summary', 'focusArea', 'weaknesses', 'trainingPlan', 'actionableTips', 'inputSnapshot', 'createdAt', 'updatedAt']) &&
+                         isValidAiCoachReport(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         isValidAiCoachReport(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'focusArea', 'weaknesses', 'trainingPlan', 'actionableTips', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+    }
+  }
+}

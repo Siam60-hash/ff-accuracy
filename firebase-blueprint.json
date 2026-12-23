@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "FF_PRO player profile, progression stats, and device optimization settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "ign": { "type": "string", "description": "Player in-game name" },
+        "rankTier": {
+          "type": "string",
+          "enum": ["BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "HEROIC", "MASTER", "GRANDMASTER"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["RUSHER", "SNIPER", "IGL", "SUPPORT", "FLANKER"]
+        },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily training target minutes" },
+        "streakDays": { "type": "integer", "description": "Consecutive training days" },
+        "xp": { "type": "integer", "description": "Cumulative training XP" },
+        "level": { "type": "integer", "description": "Training level derived from XP" },
+        "deviceName": { "type": "string" },
+        "deviceRamGb": { "type": "integer" },
+        "deviceRefreshHz": { "type": "integer" },
+        "deviceGraphics": {
+          "type": "string",
+          "enum": ["SMOOTH", "STANDARD", "ULTRA", "MAX"]
+        },
+        "deviceFpsTarget": {
+          "type": "string",
+          "enum": ["NORMAL", "HIGH_FPS"]
+        },
+        "deviceCheckState": { "type": "array", "description": "Checked FPS and touch checklist item IDs" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "ign", "rankTier", "role", "dailyGoalMinutes", "streakDays", "xp", "level", "createdAt", "updatedAt"]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "Completed aim trainer or training academy drill session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": {
+          "type": "string",
+          "enum": ["FLICK", "MOVING", "REACTION", "PRECISION", "ACADEMY_DRILL"]
+        },
+        "drillName": { "type": "string" },
+        "difficulty": {
+          "type": "string",
+          "enum": ["ROOKIE", "PRO", "ESPORTS"]
+        },
+        "score": { "type": "integer" },
+        "accuracyPct": { "type": "integer" },
+        "avgReactionMs": { "type": "integer" },
+        "hits": { "type": "integer" },
+        "misses": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "mode", "drillName", "difficulty", "score", "accuracyPct", "avgReactionMs", "hits", "misses", "durationSec", "createdAt", "updatedAt"]
+    },
+    "SensitivityProfile": {
+      "title": "SensitivityProfile",
+      "description": "Custom Free Fire sensitivity configuration saved for comparison.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "weaponFocus": { "type": "string" },
+        "general": { "type": "integer" },
+        "redDot": { "type": "integer" },
+        "scope2x": { "type": "integer" },
+        "scope4x": { "type": "integer" },
+        "sniper": { "type": "integer" },
+        "freeLook": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "general", "redDot", "scope2x", "scope4x", "sniper", "freeLook", "createdAt", "updatedAt"]
+    },
+    "HudLayout": {
+      "title": "HudLayout",
+      "description": "Saved 2, 3, or 4 finger HUD control placement configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "fingerMode": {
+          "type": "string",
+          "enum": ["TWO_FINGER", "THREE_FINGER", "FOUR_FINGER"]
+        },
+        "notes": { "type": "string" },
+        "controls": { "type": "array", "description": "Normalized button placement maps" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "fingerMode", "controls", "createdAt", "updatedAt"]
+    },
+    "DeviceLog": {
+      "title": "DeviceLog",
+      "description": "Device heating, battery drop, and FPS stability log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionNote": { "type": "string" },
+        "tempCelsius": { "type": "integer" },
+        "fpsStability": {
+          "type": "string",
+          "enum": ["LOCKED", "MINOR_DROPS", "SEVERE_DROPS", "FREEZING"]
+        },
+        "touchLag": { "type": "boolean" },
+        "batteryDropPct": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "sessionNote", "tempCelsius", "fpsStability", "touchLag", "batteryDropPct", "createdAt", "updatedAt"]
+    },
+    "EsportsRecord": {
+      "title": "EsportsRecord",
+      "description": "Scrim or tournament match record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "recordType": {
+          "type": "string",
+          "enum": ["SCRIM", "TOURNAMENT"]
+        },
+        "eventName": { "type": "string" },
+        "mapName": { "type": "string" },
+        "placement": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "damage": { "type": "integer" },
+        "matchNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "recordType", "eventName", "mapName", "placement", "kills", "damage", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Competitive squad roster member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ign": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["RUSHER", "SNIPER", "IGL", "SUPPORT", "FLANKER"]
+        },
+        "device": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "ign", "role", "createdAt", "updatedAt"]
+    },
+    "CompetitiveGoal": {
+      "title": "CompetitiveGoal",
+      "description": "Trackable competitive esports goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["AIM", "MOVEMENT", "SCRIMS", "RANK", "CONSISTENCY"]
+        },
+        "targetValue": { "type": "integer" },
+        "currentValue": { "type": "integer" },
+        "unit": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "category", "targetValue", "currentValue", "completed", "createdAt", "updatedAt"]
+    },
+    "AiCoachReport": {
+      "title": "AiCoachReport",
+      "description": "Saved Gemini AI Coach performance analysis and training plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "summary": { "type": "string" },
+        "focusArea": { "type": "string" },
+        "weaknesses": { "type": "array" },
+        "trainingPlan": { "type": "array" },
+        "actionableTips": { "type": "array" },
+        "inputSnapshot": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "summary", "focusArea", "weaknesses", "trainingPlan", "actionableTips", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Authenticated player's profile and device optimization settings."
+    },
+    "/users/{userId}/training_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TrainingSession" },
+      "description": "Aim training arena and academy drill sessions."
+    },
+    "/users/{userId}/sensitivity_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/SensitivityProfile" },
+      "description": "Custom saved Free Fire sensitivity profiles."
+    },
+    "/users/{userId}/hud_layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/HudLayout" },
+      "description": "Saved 2/3/4-finger HUD layouts."
+    },
+    "/users/{userId}/device_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DeviceLog" },
+      "description": "Device heating, FPS stability, and touch responsiveness logs."
+    },
+    "/users/{userId}/esports_records/{recordId}": {
+      "schema": { "$ref": "#/entities/EsportsRecord" },
+      "description": "Scrim and tournament match history."
+    },
+    "/users/{userId}/team_members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Squad roster entries managed by the player."
+    },
+    "/users/{userId}/competitive_goals/{goalId}": {
+      "schema": { "$ref": "#/entities/CompetitiveGoal" },
+      "description": "Competitive training and tournament goals."
+    },
+    "/users/{userId}/ai_coach_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AiCoachReport" },
+      "description": "AI Coach analysis reports generated from player-entered stats."
+    }
+  }
+}

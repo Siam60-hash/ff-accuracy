@@ -1,0 +1,6 @@
+{
+  "name": "FF_PRO",
+  "description": "Free Fire esports training platform with aim trainers, sensitivity lab, HUD builder, academy drills, device optimization, analytics, AI coach, and esports tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
